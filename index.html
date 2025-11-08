@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>تفاحة الحظ — تجربة</title>
+  <style>
+    :root{
+      --bg-dark: #0b0b0b;
+      --panel: linear-gradient(180deg,#0f1110,#0b0b0b);
+      --gold: #d4af37;
+      --green: #0fb26b;
+      --accent-shadow: 0 8px 30px rgba(0,0,0,0.7);
+      --glass: rgba(255,255,255,0.02);
+    }
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:
+        radial-gradient(800px 400px at 50% 30%, rgba(11,88,40,0.12), transparent 20%),
+        var(--bg-dark);
+      color:#e9efe9;
+      padding:24px;
+    }
+    .container{
+      width:min(1200px,98vw);
+      background:var(--panel);
+      border-radius:16px;
+      padding:28px;
+      box-shadow: var(--accent-shadow);
+      border:1px solid rgba(212,175,55,0.06);
+      position:relative;
+      overflow:hidden;
+    }
+    header{display:flex; gap:16px; align-items:center; margin-bottom:18px;}
+    h1{font-size:22px;margin:0;color:var(--gold);}
+    p.lead{margin:0;color:rgba(233,239,233,0.7);font-size:13px}
+    .main{display:flex; gap:20px; align-items:flex-start;}
+    
+    .board-wrap{
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+      border-radius:12px;
+      padding:18px;
+      flex:1;
+      border:1px solid rgba(255,255,255,0.02);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap:14px;
+      min-width: 480px;
+    }
+    .column{
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.2));
+      border-radius:10px;
+      padding:8px;
+      min-height:360px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      align-items:center;
+      justify-content:flex-start;
+      position:relative;
+    }
+    .col-label{font-size:12px; color:var(--gold);}
+    .cell{
+      width:78%;
+      aspect-ratio:1/1;
+      border-radius:50%;
+      background:var(--glass);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+    }
+    .apple{
+      width:60%;
+      height:60%;
+      background: radial-gradient(circle at 30% 30%, #ff5e5e, #c62a2a 60%);
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.6), inset 0 6px 14px rgba(255,200,200,0.1);
+    }
+    .apple.hidden{ display:none; }
+
+    .controls{width:320px; display:flex; flex-direction:column; gap:14px;}
+    .card{background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.08));
+      padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);}
+    .buttons{ display:flex; gap:12px; margin-top:8px; }
+    .btn{flex:1; padding:12px 14px; border-radius:10px; cursor:pointer; font-weight:700; letter-spacing:.3px;}
+    .btn.start{background: linear-gradient(180deg,#0fb26b,#089e55); color:white; box-shadow: 0 8px 28px rgba(11,178,110,0.12);}
+    .btn.signal{background: linear-gradient(180deg,#d9c28a,#caa952); color:#111;}
+    .btn.reset{background: transparent; color:rgba(233,239,233,0.9);}
+    .status{font-size:14px;padding:10px;border-radius:10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.06));
+      text-align:center;}
+  </style>
+</head>
+<body>
+  <div class="container" role="application" aria-label="تفاحة الحظ تجربة">
+    <header>
+      <div>
+        <h1>تفاحة الحظ — تجربة</h1>
+        <p class="lead">اضغط "هات السيجنال" وبعدها "ابدأ". يا ترى السهم هيقف على العمود اللي فيه التفاحة؟</p>
+      </div>
+    </header>
+
+    <div class="main">
+      <div class="board-wrap">
+        <div id="runner" class="runner" aria-hidden="true">▶</div>
+        <div class="grid" id="grid" role="grid" aria-label="لوحة اللعبة"></div>
+      </div>
+
+      <aside class="controls">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>التحكم</strong>
+            <small style="color:rgba(233,239,233,0.6);font-size:12px">٥ أعمدة × ٥ صفوف</small>
+          </div>
+
+          <div class="buttons" style="margin-top:12px">
+            <button id="signalBtn" class="btn signal" title="حط تفاح عشوائي">هات السيجنال</button>
+            <button id="startBtn" class="btn start" title="خلي السهم يجري">ابدأ</button>
+            <button id="resetBtn" class="btn reset" title="امسح الكل">مسح</button>
+          </div>
+
+          <div class="status" id="status" style="margin-top:12px">مستنيين السيجنال...</div>
+        </div>
+
+        <div class="card">
+          <strong>معلومات</strong>
+          <p style="margin:8px 0 0;color:rgba(233,239,233,0.7);font-size:13px">
+            منطق التجربة: <br>
+            • "هات السيجنال" — كل صف فيه تفاحة واحدة بمكان عشوائي.<br>
+            • "ابدأ" — السهم بيقف على عمود عشوائي. لو فيه تفاحة ⇒ تكسب.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const COLUMNS = 5;
+  const ROWS = 5;
+
+  const gridEl = document.getElementById('grid');
+  const signalBtn = document.getElementById('signalBtn');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const statusEl = document.getElementById('status');
+
+  let state = {
+    apples: Array.from({length:ROWS}, ()=> Array(COLUMNS).fill(false)),
+    running: false,
+    runnerIndex: 0,
+    runnerTimer: null
+  };
+
+  function randInt(max){ return Math.floor(Math.random() * max); }
+
+  function buildGrid(){
+    gridEl.innerHTML = "";
+    for (let c = 0; c < COLUMNS; c++){
+      const col = document.createElement('div');
+      col.className = 'column';
+      col.dataset.col = String(c);
+      const label = document.createElement('div');
+      label.className = 'col-label';
+      label.innerText = `عمود ${c+1}`;
+      col.appendChild(label);
+
+      for (let r = 0; r < ROWS; r++){
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.row = String(r);
+        cell.dataset.col = String(c);
+
+        const apple = document.createElement('div');
+        apple.className = 'apple hidden';
+        apple.setAttribute('aria-hidden', 'true');
+        cell.appendChild(apple);
+
+        col.appendChild(cell);
+      }
+      gridEl.appendChild(col);
+    }
+  }
+
+  function renderApples(){
+    document.querySelectorAll('.apple').forEach(a => a.classList.add('hidden'));
+    for (let r = 0; r < ROWS; r++){
+      for (let c = 0; c < COLUMNS; c++){
+        if (state.apples[r][c]){
+          const selector = `.cell[data-row="${r}"][data-col="${c}"] .apple`;
+          const el = document.querySelector(selector);
+          if (el) el.classList.remove('hidden');
+        }
+      }
+    }
+  }
+
+  function generateSignal(){
+    state.apples = Array.from({length:ROWS}, ()=> Array(COLUMNS).fill(false));
+    for (let r = 0; r < ROWS; r++){
+      const c = randInt(COLUMNS);
+      state.apples[r][c] = true;
+    }
+    renderApples();
+    statusEl.innerText = 'السيجنال وصل — التفاح اتحط.';
+  }
+
+  function columnHasApple(colIndex){
+    for (let r = 0; r < ROWS; r++){
+      if (state.apples[r][colIndex]) return true;
+    }
+    return false;
+  }
+
+  function runAndStop(){
+    if (state.running) return;
+    state.running = true;
+    statusEl.innerText = 'بيجري...';
+    signalBtn.disabled = true; startBtn.disabled = true;
+
+    const final = randInt(COLUMNS);
+    setTimeout(() => {
+      const isWin = columnHasApple(final);
+      if (isWin){
+        statusEl.innerHTML = `كسبت! السهم وقف في <strong>عمود ${final+1}</strong>.`;
+      } else {
+        statusEl.innerHTML = `مافيش تفاحة في العمود ${final+1} — خسرت، جرّب تاني.`;
+      }
+      signalBtn.disabled = false;
+      startBtn.disabled = false;
+      state.running = false;
+    }, 1500);
+  }
+
+  function resetBoard(){
+    for (let r=0;r<ROWS;r++) for (let c=0;c<COLUMNS;c++) state.apples[r][c]=false;
+    renderApples();
+    statusEl.innerText = 'اتمسح.';
+  }
+
+  buildGrid();
+  renderApples();
+
+  signalBtn.addEventListener('click', ()=>{
+    if (state.running) return;
+    generateSignal();
+  });
+
+  startBtn.addEventListener('click', ()=>{
+    if (state.running) return;
+    runAndStop();
+  });
+
+  resetBtn.addEventListener('click', ()=>{
+    if (state.running) state.running = false;
+    resetBoard();
+  });
+})();
+</script>
+</body>
+</html>
